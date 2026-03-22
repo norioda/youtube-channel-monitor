@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.local
+.env.production
+
+# State files (user-generated)
+data/processed.json
+data/health.log
+data/temp/*
+!data/temp/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

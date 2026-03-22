@@ -1,0 +1,24 @@
+# YouTube Channel Monitor Configuration
+# Template - Replace placeholder values with actual webhooks in your local config
+
+channels:
+  - name: "Peter Diamandis"
+    url: "https://www.youtube.com/@peterdiamandis"
+    max_videos: 5
+    # Webhook loaded from environment: YOUTUBE_WEBHOOK_PETER
+    min_duration_minutes: 2
+
+  - name: "All-In Podcast"
+    url: "https://www.youtube.com/@allin"
+    max_videos: 5
+    # Webhook loaded from environment: YOUTUBE_WEBHOOK_ALLIN
+    min_duration_minutes: 10
+
+# Model to use for summarization
+summary_model: "kimi"
+
+# Only process videos uploaded within this many hours
+max_age_hours: 48
+
+# Rate limiting (seconds between API calls)
+rate_limit_delay: 3

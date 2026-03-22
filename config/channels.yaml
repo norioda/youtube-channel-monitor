@@ -1,0 +1,37 @@
+# YouTube Channel Monitor Configuration
+# Webhooks loaded from environment variables (set in .env or shell)
+
+channels:
+  - name: "Peter Diamandis"
+    url: "https://www.youtube.com/@peterdiamandis"
+    max_videos: 5
+    min_duration_minutes: 2
+    # Webhook: set via YOUTUBE_WEBHOOK_PETER environment variable
+
+  - name: "All-In Podcast"
+    url: "https://www.youtube.com/@allin"
+    max_videos: 5
+    min_duration_minutes: 10
+    # Webhook: set via YOUTUBE_WEBHOOK_ALLIN environment variable
+
+  - name: "Being Exponential"
+    url: "https://www.youtube.com/@BeingExponential"
+    max_videos: 5
+    min_duration_minutes: 2
+    # Webhook: set via YOUTUBE_WEBHOOK_BEINGEXPONENTIAL environment variable
+
+  - name: "ZipTrader"
+    url: "https://www.youtube.com/@ZipTrader"
+    max_videos: 5
+    min_duration_minutes: 2
+    # Webhook: set via YOUTUBE_WEBHOOK_ZIPTRADER environment variable
+
+# Model to use for summarization
+summary_model: "kimi"
+
+# Only process videos uploaded within this many hours
+max_age_hours: 48
+
+# Rate limiting (seconds between videos) - 90 seconds = 1.5 minutes
+# This prevents rate limits and ensures sequential processing
+rate_limit_delay: 90
