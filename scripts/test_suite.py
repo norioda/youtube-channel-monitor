@@ -18,6 +18,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_channels
 import send_to_discord
 
+def test_normalize_channel_url():
+    """Test channel URL normalization to /videos."""
+    from check_channels import normalize_channel_url
+
+    assert normalize_channel_url("https://www.youtube.com/@test") == "https://www.youtube.com/@test/videos"
+    assert normalize_channel_url("https://www.youtube.com/@test/") == "https://www.youtube.com/@test/videos"
+    assert normalize_channel_url("https://www.youtube.com/@test/videos") == "https://www.youtube.com/@test/videos"
+
+    print("✓ test_normalize_channel_url passed")
+
+
 def test_is_recent():
     """Test age filtering."""
     from datetime import datetime, timezone
@@ -209,6 +220,12 @@ def test_state_atomic_write():
             state_file.unlink()
 
 
+def test_send_to_discord_imports_time():
+    """Guard against missing time import in retry paths."""
+    assert hasattr(send_to_discord, 'time')
+    print("✓ test_send_to_discord_imports_time passed")
+
+
 def test_env_file_parsing():
     """Test that .env file parsing handles various formats."""
     import tempfile
@@ -253,6 +270,7 @@ YOUTUBE_WEBHOOK_PLAIN=https://discord.com/plain
 def run_all_tests():
     """Run all tests."""
     tests = [
+        test_normalize_channel_url,
         test_is_recent,
         test_is_long_enough,
         test_truncate_for_discord,
@@ -260,6 +278,7 @@ def run_all_tests():
         test_config_loading,
         test_summarizer_structure,
         test_state_atomic_write,
+        test_send_to_discord_imports_time,
         test_env_file_parsing,
     ]
     

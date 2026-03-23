@@ -7,6 +7,9 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 
+# Cron has a minimal PATH; include common user-space locations so yt-dlp/python are found.
+export PATH="/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+
 # Load environment variables safely (no shell execution)
 if [[ -f "$SKILL_DIR/.env" ]]; then
     while IFS='=' read -r key value; do

@@ -5,17 +5,25 @@ import sys
 import json
 import subprocess
 from datetime import datetime, timezone
-from pathlib import Path
+
+
+def normalize_channel_url(channel_url):
+    """Force channel URLs to the /videos tab so yt-dlp doesn't crawl mixed home-page content."""
+    url = channel_url.rstrip('/')
+    if any(url.endswith(suffix) for suffix in ('/videos', '/streams', '/shorts', '/featured')):
+        return url
+    return url + '/videos'
 
 
 def get_channel_videos(channel_url, max_videos=5):
     """Get recent videos from a YouTube channel."""
+    normalized_url = normalize_channel_url(channel_url)
     cmd = [
         "yt-dlp",
         "--flat-playlist",
         "--dump-json",
         "--playlist-end", str(max_videos),
-        channel_url
+        normalized_url
     ]
 
     try:
@@ -27,7 +35,7 @@ def get_channel_videos(channel_url, max_videos=5):
         )
 
         if result.returncode != 0:
-            print(f"Error fetching {channel_url}: {result.stderr}", file=sys.stderr)
+            print(f"Error fetching {normalized_url}: {result.stderr}", file=sys.stderr)
             return []
 
         videos = []
@@ -51,7 +59,7 @@ def get_channel_videos(channel_url, max_videos=5):
         return videos
 
     except subprocess.TimeoutExpired:
-        print(f"Timeout fetching {channel_url}", file=sys.stderr)
+        print(f"Timeout fetching {normalized_url}", file=sys.stderr)
         return []
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)

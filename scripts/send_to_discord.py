@@ -8,6 +8,7 @@ import os
 import re
 import random
 import tempfile
+import time
 from datetime import datetime, timezone
 
 def validate_thumbnail(video_id, timeout=5):

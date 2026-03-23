@@ -6,12 +6,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
-CONFIG_FILE="$SKILL_DIR/config/channels.yaml"
-STATE_FILE="$SKILL_DIR/data/processed.json"
-TEMP_DIR="$SKILL_DIR/data/temp"
-HEALTH_FILE="$SKILL_DIR/data/health.log"
-ENV_FILE="$SKILL_DIR/.env"
-LOCK_FILE="$SKILL_DIR/data/youtube-monitor.lock"
+CONFIG_FILE="${CONFIG_FILE:-$SKILL_DIR/config/channels.yaml}"
+STATE_FILE="${STATE_FILE:-$SKILL_DIR/data/processed.json}"
+TEMP_DIR="${TEMP_DIR:-$SKILL_DIR/data/temp}"
+HEALTH_FILE="${HEALTH_FILE:-$SKILL_DIR/data/health.log}"
+ENV_FILE="${ENV_FILE:-$SKILL_DIR/.env}"
+LOCK_FILE="${LOCK_FILE:-$SKILL_DIR/data/youtube-monitor.lock}"
 
 # Load environment variables from .env file safely (no shell execution)
 if [[ -f "$ENV_FILE" ]]; then
@@ -200,6 +200,8 @@ get_channel_webhook() {
         case "$channel_name" in
             "Peter Diamandis") webhook="${YOUTUBE_WEBHOOK_PETER:-"${YOUTUBE_WEBHOOK_1:-}"}" ;;
             "All-In Podcast") webhook="${YOUTUBE_WEBHOOK_ALLIN:-"${YOUTUBE_WEBHOOK_2:-}"}" ;;
+            "Being Exponential") webhook="${YOUTUBE_WEBHOOK_BEINGEXPONENTIAL:-}" ;;
+            "ZipTrader") webhook="${YOUTUBE_WEBHOOK_ZIPTRADER:-}" ;;
         esac
     fi
     
@@ -210,10 +212,13 @@ process_video() {
     local video_json="$1"
     local webhook_url="$2"
     local model="$3"
-    local video_id=$(echo "$video_json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('video_id',''))")
-    local title=$(echo "$video_json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('title','Unknown'))")
-    local url=$(echo "$video_json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('url',''))")
-    local channel=$(echo "$video_json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('channel','Unknown'))")
+    local channel_name="$4"
+    local enriched_video_json
+    enriched_video_json=$(echo "$video_json" | python3 -c "import json,sys; data=json.load(sys.stdin); data['channel']=sys.argv[1]; print(json.dumps(data))" "$channel_name")
+    local video_id=$(echo "$enriched_video_json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('video_id',''))")
+    local title=$(echo "$enriched_video_json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('title','Unknown'))")
+    local url=$(echo "$enriched_video_json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('url',''))")
+    local channel="$channel_name"
     
     # Extract title once for use in summarization
     local video_title="$title"
@@ -263,7 +268,7 @@ process_video() {
 
     log_info "  Sending to Discord..."
     local video_info_file="$TEMP_DIR/${video_id}_info.json"
-    echo "$video_json" > "$video_info_file"
+    echo "$enriched_video_json" > "$video_info_file"
 
     # Pass webhook URL via environment variable (secure, not in process args)
     if DISCORD_WEBHOOK_URL="$webhook_url" python3 "$SCRIPT_DIR/send_to_discord.py" "$video_info_file" "$summary_file"; then
@@ -311,8 +316,11 @@ process_single_channel() {
     echo "$videos_json" | python3 -c "import json,sys; [print(json.dumps(v)) for v in json.load(sys.stdin)]" > "$TEMP_DIR/videos.txt"
     
     while IFS= read -r video_json; do
-        process_video "$video_json" "$channel_webhook" "$SUMMARY_MODEL"
-        sleep "$RATE_LIMIT_DELAY"  # Rate limiting between videos
+        local before_count="$TOTAL_PROCESSED"
+        process_video "$video_json" "$channel_webhook" "$SUMMARY_MODEL" "$channel_name"
+        if [[ "$TOTAL_PROCESSED" -gt "$before_count" ]]; then
+            sleep "$RATE_LIMIT_DELAY"  # Rate limit only after an actual Discord post
+        fi
     done < "$TEMP_DIR/videos.txt"
     rm -f "$TEMP_DIR/videos.txt"
 }
