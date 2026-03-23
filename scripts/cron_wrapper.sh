@@ -7,9 +7,17 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Source environment variables
+# Load environment variables safely (no shell execution)
 if [[ -f "$SKILL_DIR/.env" ]]; then
-    source "$SKILL_DIR/.env"
+    while IFS='=' read -r key value; do
+        [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
+        key="$(echo "$key" | xargs)"
+        value="${value#\"}"
+        value="${value%\"}"
+        value="${value#\'}"
+        value="${value%\'}"
+        export "$key=$value"
+    done < "$SKILL_DIR/.env"
 fi
 
 # Change to skill directory

@@ -6,6 +6,7 @@
 # State files (user-generated)
 data/processed.json
 data/health.log
+data/youtube-monitor.lock
 data/temp/*
 !data/temp/.gitkeep
 

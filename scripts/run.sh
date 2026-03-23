@@ -30,6 +30,7 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 TOTAL_PROCESSED=0
+RUN_STATUS="running"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -49,11 +50,24 @@ cleanup() {
     fi
 }
 
-# Set trap to cleanup on script exit (including errors)
-trap cleanup EXIT
+on_exit() {
+    local exit_code=$?
 
-# Log failures when script exits with error
-trap 'log_health "failed"' ERR
+    if [[ "$RUN_STATUS" == "completed" ]]; then
+        log_health "completed"
+    elif [[ $exit_code -eq 0 ]]; then
+        log_health "completed"
+    elif [[ $exit_code -eq 124 || $exit_code -eq 143 ]]; then
+        log_health "interrupted"
+    else
+        log_health "failed"
+    fi
+
+    cleanup
+    exit $exit_code
+}
+
+trap on_exit EXIT
 
 check_deps() {
     if ! command -v yt-dlp &> /dev/null; then
@@ -337,7 +351,7 @@ main() {
     done < "$TEMP_DIR/channels.txt"
     rm -f "$TEMP_DIR/channels.txt"
 
-    log_health "completed"
+    RUN_STATUS="completed"
     log_info "Complete. Processed $TOTAL_PROCESSED videos."
 }
 
